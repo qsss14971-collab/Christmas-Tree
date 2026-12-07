@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#050711">
+<title>圣诞树 · Christmas Tree</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050711;color:#fff;font-family:Inter,"Microsoft YaHei",system-ui,sans-serif}#scene{position:fixed;inset:0}canvas{display:block}
+.panel{position:fixed;z-index:2;left:clamp(16px,4vw,54px);top:clamp(18px,5vh,48px);pointer-events:none;text-shadow:0 2px 20px #000}
+.eyebrow{font-size:11px;letter-spacing:.34em;color:#d9bd78;text-transform:uppercase}.title{font-family:Georgia,serif;font-size:clamp(34px,6vw,68px);font-weight:400;letter-spacing:.04em;margin:10px 0 5px}.subtitle{font-size:12px;color:#c7c6c1;letter-spacing:.12em}
+.controls{position:fixed;z-index:3;left:50%;bottom:clamp(18px,4vh,34px);transform:translateX(-50%);display:flex;gap:9px;flex-wrap:wrap;justify-content:center;width:min(94vw,760px)}
+button,.upload{border:1px solid #b99b5c77;background:#101522cc;color:#f4e7c5;padding:11px 16px;border-radius:999px;font-size:12px;letter-spacing:.06em;cursor:pointer;backdrop-filter:blur(12px);transition:.2s}
+button:hover,.upload:hover{background:#8e713d66;border-color:#e2c27d}button.active{background:#9d7a3b66;border-color:#e4c57e}
+#photoInput{display:none}.hint{position:fixed;z-index:2;right:clamp(16px,4vw,46px);top:clamp(20px,5vh,46px);font-size:11px;line-height:2;color:#b9b8b2;text-align:right;letter-spacing:.08em}.hint b{color:#e4c57e;font-weight:500}
+#status{position:fixed;z-index:3;left:50%;bottom:88px;transform:translateX(-50%);font-size:11px;color:#d7c18f;white-space:nowrap;text-align:center}
+#cam{position:fixed;right:18px;bottom:86px;width:120px;height:90px;object-fit:cover;transform:scaleX(-1);border:1px solid #c8a65a66;border-radius:10px;opacity:0;pointer-events:none}
+#cam.show{opacity:.65}
+@media(max-width:600px){.hint{top:auto;bottom:145px;right:16px;font-size:10px}.controls{bottom:18px;gap:6px}button,.upload{padding:10px 12px;font-size:11px}#status{bottom:75px}.title{font-size:40px}}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<header class="panel"><div class="eyebrow">A little Christmas magic</div><h1 class="title">Merry Christmas</h1><div class="subtitle">愿你所遇皆温柔，所行皆坦途</div></header>
+<div class="hint">鼠标拖动 <b>旋转</b><br>张开手掌 <b>粒子散开</b><br>握拳 <b>聚合成树</b></div>
+<div id="status">点击「开启手势」允许摄像头权限，或直接用鼠标体验</div>
+<video id="cam" playsinline></video>
+<div class="controls">
+<button id="gesture">开启手势</button><button id="scatter">粒子散开</button><button id="gather" class="active">聚合成树</button><label class="upload" for="photoInput">添加照片</label><input id="photoInput" type="file" accept="image/*" multiple><button id="music">开启铃声</button>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const host=document.querySelector('#scene');
+const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x050711,.035);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,100);camera.position.set(0,1.4,10);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.35;host.appendChild(renderer.domElement);
+scene.add(new THREE.AmbientLight(0x9aa8c8,.7));const goldLight=new THREE.PointLight(0xffc96a,32,18);goldLight.position.set(0,4,3);scene.add(goldLight);
+const group=new THREE.Group();scene.add(group);
+const N=6200,positions=new Float32Array(N*3),targets=new Float32Array(N*3),colors=new Float32Array(N*3),sizes=new Float32Array(N);
+const c1=new THREE.Color(0xc79b42),c2=new THREE.Color(0x3c9b79),c3=new THREE.Color(0xf5e6bd);
+for(let i=0;i<N;i++){const t=Math.random(),y=t*5.7-.3,angle=i*2.39996,rad=(1-t)*1.85*(.72+Math.random()*.32);targets[i*3]=Math.cos(angle)*rad;targets[i*3+1]=y;targets[i*3+2]=Math.sin(angle)*rad;const col=Math.random()<.72?c2:(Math.random()<.65?c1:c3);colors[i*3]=col.r;colors[i*3+1]=col.g;colors[i*3+2]=col.b;sizes[i]=Math.random();}
+const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(positions,3));geo.setAttribute('color',new THREE.BufferAttribute(colors,3));
+const mat=new THREE.PointsMaterial({size:.045,vertexColors:true,transparent:true,opacity:.94,depthWrite:false,blending:THREE.AdditiveBlending});const particles=new THREE.Points(geo,mat);group.add(particles);
+const ornaments=new THREE.Group();group.add(ornaments);
+for(let i=0;i<95;i++){const t=.06+Math.random()*.87,a=Math.random()*Math.PI*2,r=(1-t)*1.9;const mesh=new THREE.Mesh(new THREE.SphereGeometry(.035+Math.random()*.035,10,10),new THREE.MeshStandardMaterial({color:[0xffd36e,0xe9e1cf,0xc84d48][i%3],emissive:[0x6b4210,0x3c3730,0x641a16][i%3],emissiveIntensity:1.2,metalness:.65,roughness:.25}));mesh.position.set(Math.cos(a)*r,t*5.7-.2,Math.sin(a)*r);ornaments.add(mesh);}
+const star=new THREE.Mesh(new THREE.OctahedronGeometry(.27,0),new THREE.MeshStandardMaterial({color:0xffe5a0,emissive:0xffb52e,emissiveIntensity:2.6,metalness:.5,roughness:.15}));star.position.y=5.65;group.add(star);
+const snowN=900,snowPos=new Float32Array(snowN*3);for(let i=0;i<snowN;i++){snowPos[i*3]=(Math.random()-.5)*18;snowPos[i*3+1]=Math.random()*12-2;snowPos[i*3+2]=(Math.random()-.5)*12;}const snowGeo=new THREE.BufferGeometry();snowGeo.setAttribute('position',new THREE.BufferAttribute(snowPos,3));const snow=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xe8edf8,size:.025,transparent:true,opacity:.65}));scene.add(snow);
+let scattered=false,scatterMix=0,targetMix=0,rotation=0,drag=false,lastX=0,lastY=0,rotX=0;
+function setMode(v){scattered=v;targetMix=v?1:0;document.querySelector('#scatter').classList.toggle('active',v);document.querySelector('#gather').classList.toggle('active',!v);document.querySelector('#status').textContent=v?'粒子正在星河中绽放':'圣诞树已聚合';}
+document.querySelector('#scatter').onclick=()=>setMode(true);document.querySelector('#gather').onclick=()=>setMode(false);
+renderer.domElement.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;rotation+=(e.clientX-lastX)*.006;rotX=Math.max(-.35,Math.min(.35,rotX+(e.clientY-lastY)*.003));lastX=e.clientX;lastY=e.clientY});
+document.querySelector('#photoInput').addEventListener('change',e=>{const files=[...e.target.files].slice(0,8);files.forEach((file,i)=>{const url=URL.createObjectURL(file);new THREE.TextureLoader().load(url,tex=>{tex.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Mesh(new THREE.PlaneGeometry(.72,.9),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));const a=i/files.length*Math.PI*2;m.position.set(Math.cos(a)*2.35,1.2+(i%3)*1.05,Math.sin(a)*2.35);m.lookAt(0,1.5,0);group.add(m);});});document.querySelector('#status').textContent='照片已加入圣诞树周围';e.target.value='';});
+let audioCtx=null,osc=null;document.querySelector('#music').onclick=()=>{if(!audioCtx){audioCtx=new (window.AudioContext||window.webkitAudioContext)();let master=audioCtx.createGain();master.gain.value=.035;master.connect(audioCtx.destination);[523.25,659.25,783.99].forEach((f,i)=>{let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=f;g.gain.value=.0;o.connect(g);g.connect(master);g.gain.setTargetAtTime(.12,audioCtx.currentTime+i*.3,.3);o.start();});document.querySelector('#music').textContent='铃声已开启';}else{audioCtx.close();audioCtx=null;document.querySelector('#music').textContent='开启铃声';}};
+let handLandmarker=null,video=document.querySelector('#cam'),gestureBusy=false;
+document.querySelector('#gesture').onclick=async()=>{if(gestureBusy)return;gestureBusy=true;const btn=document.querySelector('#gesture');try{document.querySelector('#status').textContent='正在加载手势识别模型…';const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');const fileset=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');handLandmarker=await vision.HandLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:1});const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480}});video.srcObject=stream;await video.play();video.classList.add('show');btn.textContent='手势已开启';document.querySelector('#status').textContent='张开手掌散开 · 握拳聚合';gestureBusy=false;detect();}catch(err){console.error(err);document.querySelector('#status').textContent='手势启动失败，请检查摄像头权限；仍可用鼠标控制';btn.textContent='重试开启手势';gestureBusy=false;}};
+function detect(){if(!handLandmarker||video.readyState<2){requestAnimationFrame(detect);return;}const res=handLandmarker.detectForVideo(video,performance.now());if(res.landmarks?.length){const p=res.landmarks[0],w=p[0];const tips=[8,12,16,20],bases=[5,9,13,17];let open=0;for(let i=0;i<4;i++){const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);if(d(p[tips[i]],w)>d(p[bases[i]],w)*1.23)open++;}if(open>=3)setMode(true);else if(open<=1)setMode(false);}requestAnimationFrame(detect);}
+function animate(){requestAnimationFrame(animate);scatterMix+=(targetMix-scatterMix)*.055;const arr=geo.attributes.position.array;for(let i=0;i<N;i++){const x=targets[i*3],y=targets[i*3+1],z=targets[i*3+2],a=i*12.9898;const sx=Math.cos(a)*(.7+sizes[i]*3.2),sy=Math.sin(a*1.7)*(.6+sizes[i]*2.4),sz=Math.sin(a*.7)*(.7+sizes[i]*3);arr[i*3]=x+(sx-x)*scatterMix;arr[i*3+1]=y+(sy-y)*scatterMix;arr[i*3+2]=z+(sz-z)*scatterMix;}geo.attributes.position.needsUpdate=true;group.rotation.y+=.0017;group.rotation.y=rotation+(group.rotation.y-rotation)*.985;group.rotation.x+=(rotX-group.rotation.x)*.04;star.rotation.y+=.018;star.rotation.z+=.009;for(let i=0;i<snowN;i++){snowPos[i*3+1]-=.012+(i%snowN)*.000002;if(snowPos[i*3+1]<-2)snowPos[i*3+1]=10;}snowGeo.attributes.position.needsUpdate=true;renderer.render(scene,camera);}
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+</script>
+</body></html>
